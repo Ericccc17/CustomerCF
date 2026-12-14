@@ -305,8 +305,6 @@
       window.__bToast = setTimeout(() => el.classList.add('opacity-0'), 2600);
     }
 
-    // Matches cf.html POS `timeLogs` structure:
-    // { date: 'YYYY-MM-DD', barberId, barberName, timeInIso, timeOutIso: null | ISO }
     function getActiveShiftForBarber(barberId) {
       const todayKey = getTodayKey();
       const logs = window.bookingState.timeLogs || [];
@@ -322,8 +320,6 @@
     }
 
     function isBarberAvailableForDate(barberId) {
-      // If booking is for today, require barber to be currently Timed In (On Duty) in POS timeLogs.
-      // For future dates, allow selecting any active barber in the roster.
       if (window.bookingState.selectedDate === getTodayKey()) {
         return Boolean(getActiveShiftForBarber(barberId));
       }
@@ -573,6 +569,9 @@
       const basePrice = Number(srv.price || 0);
       const homeFee = mode === 'home' ? HOME_SERVICE_FEE : 0;
       const totalPrice = basePrice + homeFee;
+      const barberRate = Number(brb.rate || 0);
+      const estimatedBarberCut = Math.round(basePrice * (barberRate / 100));
+      const estimatedShopCut = totalPrice - estimatedBarberCut;
       const refCode = 'CF-' + String(Math.floor(1000 + Math.random() * 9000));
 
       const bookingRecord = {
@@ -585,6 +584,10 @@
         totalPrice,
         barberId: brb.id,
         barberName: brb.name,
+        barberRate,
+        estimatedBarberCut,
+        estimatedShopCut,
+        isPaid: false,
         date: selectedDate,
         timeSlot: selectedSlot,
         customerName: custName,
@@ -674,7 +677,6 @@
       `).join('');
     }
 
-    // Initialize default date & views
     const dateInputEl = document.getElementById('bookingDate');
     dateInputEl.value = getTodayKey();
     document.getElementById('selectedDateBadge').textContent = `Schedule Date: ${getTodayKey()}`;
@@ -715,7 +717,6 @@
       dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500';
       labelEl.textContent = 'Synced with POS';
 
-      // 1. Live Services sync from cf.html POS
       onSnapshot(collection(db, 'services'), (snap) => {
         if (!snap.empty) {
           window.bookingState.services = snap.docs
@@ -726,7 +727,6 @@
         }
       });
 
-      // 2. Live Barbers sync from cf.html POS
       onSnapshot(collection(db, 'barbers'), (snap) => {
         if (!snap.empty) {
           window.bookingState.barbers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -737,7 +737,6 @@
         }
       });
 
-      // 3. Live Time In / Time Out sync from cf.html POS (`timeLogs` collection)
       onSnapshot(collection(db, 'timeLogs'), (snap) => {
         window.bookingState.timeLogs = snap.docs
           .map(d => ({ id: d.id, ...d.data() }))
@@ -748,7 +747,6 @@
         renderSummary();
       });
 
-      // 4. Live Bookings sync (`bookings` collection)
       onSnapshot(collection(db, 'bookings'), (snap) => {
         window.bookingState.bookings = snap.docs
           .map(d => ({ id: d.id, ...d.data() }))
