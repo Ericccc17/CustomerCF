@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLIPPERS FADED — Online Booking &amp; Barber Schedule</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Cinzel', 'serif'],
+          },
+          colors: {
+            obsidian: '#111111',
+            gold: {
+              DEFAULT: '#C5A059',
+              light: '#DFC48B',
+              dark: '#9E7B36',
+              pale: '#FBF8F1',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAFAFA;
+      color: #111111;
+    }
+    .gold-border {
+      border-color: rgba(197, 160, 89, 0.35);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #D4D4D8;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-gold selection:text-white">
+
+  <!-- Top Bar -->
+  <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-obsidian border border-gold/40 flex items-center justify-center p-1.5 shadow-2xs shrink-0">
+          <img src="logo.png" onerror="this.style.display='none'; document.getElementById('headerFallback').classList.remove('hidden');" alt="Clippers Faded Logo" class="w-full h-full object-contain" />
+          <span id="headerFallback" class="hidden font-display text-sm font-bold text-gold tracking-widest">CF</span>
+        </div>
+        <div>
+          <h1 class="font-display text-base sm:text-lg font-bold tracking-[0.18em] text-obsidian leading-tight">CLIPPERS FADED</h1>
+          <p class="text-[11px] uppercase tracking-[0.2em] text-gold-dark font-semibold">Online Booking &amp; Schedule</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 bg-gold-pale border gold-border px-3.5 py-1.5 rounded-full">
+        <span id="liveDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="liveLabel" class="text-[11px] font-semibold text-obsidian">Connecting to POS...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Today's On-Duty Barbers Strip (Synced with POS timeLogs collection) -->
+    <section class="bg-white rounded-2xl border border-zinc-200 p-4 sm:p-5 shadow-2xs space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-obsidian">Today's Barber Duty Status (Synced with POS Time In / Out)</h2>
+          <p class="text-xs text-zinc-500">Tap an On-Duty barber below to select them for your schedule.</p>
+        </div>
+        <span id="selectedDateBadge" class="text-xs font-semibold text-gold-dark bg-gold-pale border gold-border px-3 py-1 rounded-full"></span>
+      </div>
+      <div id="dutyStrip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left: Booking Form (7 cols) -->
+      <form id="bookingForm" onsubmit="handleBookingSubmit(event)" class="lg:col-span-7 bg-white rounded-2xl border border-zinc-200 p-5 sm:p-7 shadow-2xs space-y-6">
+        <div class="border-b border-zinc-100 pb-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-obsidian">Book an Appointment</h2>
+            <p class="text-xs text-zinc-500">Choose In-Shop or Home Service, pick your barber, and lock your time slot.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-md bg-gold-pale text-gold-dark text-[11px] font-semibold border gold-border">Live Sync</span>
+        </div>
+
+        <!-- 1. Service Location Mode -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">1. Where do you want the service?</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="mode-shop" onclick="setServiceMode('shop')"
+              class="mode-btn p-3.5 rounded-xl border-2 border-obsidian bg-obsidian text-white text-left transition">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold">In-Shop</span>
+                <span class="text-[11px] font-semibold text-gold-light">+₱0</span>
+              </div>
+              <p class="text-[11px] text-zinc-300 mt-0.5">Visit Clippers Faded chair</p>
+            </button>
+
+            <button type="button" id="mode-home" onclick="setServiceMode('home')"
+              class="mode-btn p-3.5 rounded-xl border border-zinc-200 bg-white text-obsidian hover:border-obsidian text-left transition">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold">Home Service</span>
+                <span class="text-[11px] font-bold text-gold-dark">+₱150</span>
+              </div>
+              <p class="text-[11px] text-zinc-500 mt-0.5">Barber comes to your address</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Service Selection (Synced from POS services) -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">2. Select Service</label>
+          <div id="serviceGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- 3. Barber Selection -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">3. Choose Barber</label>
+          <div id="barberGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- 4. Date & Time Slot -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="bookingDate" class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">4. Preferred Date</label>
+            <input id="bookingDate" type="date" required onchange="onDateOrBarberChange()"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">5. Available Time Slot</label>
+            <div id="timeSlotGrid" class="grid grid-cols-3 gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- 5. Customer Details -->
+        <div class="space-y-3 pt-2 border-t border-zinc-100">
+          <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500">6. Your Details</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="custName" type="text" required placeholder="Full Name"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian" />
+            <input id="custPhone" type="tel" required placeholder="Mobile Number (09XXXXXXXXX)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian" />
+          </div>
+
+          <div id="homeAddressBox" class="hidden">
+            <input id="custAddress" type="text" placeholder="Complete Home Address &amp; Landmark (for Home Service)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gold/60 bg-gold-pale/40 text-sm text-obsidian focus:outline-none focus:border-obsidian" />
+          </div>
+
+          <input id="custNotes" type="text" placeholder="Haircut style / inquiry note (optional)"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian" />
+        </div>
+
+        <p id="formError" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></p>
+
+        <button type="submit" id="submitBookingBtn"
+          class="w-full py-3.5 rounded-xl bg-gold hover:bg-gold-dark text-white font-bold text-xs uppercase tracking-[0.16em] shadow-sm transition">
+          Confirm Booking
+        </button>
+      </form>
+
+      <!-- Right: Booking Summary & Status Lookup (5 cols) -->
+      <aside class="lg:col-span-5 space-y-6">
+
+        <!-- Live Summary Card -->
+        <div class="bg-white rounded-2xl border border-zinc-200 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+            <h3 class="text-sm font-bold text-obsidian">Booking Summary</h3>
+            <span id="summaryModePill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-obsidian text-gold">IN-SHOP</span>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between gap-2">
+              <span class="text-zinc-500">Service:</span>
+              <span id="sumService" class="font-semibold text-obsidian text-right">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-zinc-500">Barber:</span>
+              <span id="sumBarber" class="font-semibold text-obsidian text-right">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-zinc-500">Schedule:</span>
+              <span id="sumSchedule" class="font-semibold text-obsidian text-right">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-zinc-500">Service Rate:</span>
+              <span id="sumBasePrice" class="font-medium text-zinc-700">₱0</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-zinc-500">Home Service Fee:</span>
+              <span id="sumHomeFee" class="font-medium text-gold-dark">₱0</span>
+            </div>
+          </div>
+
+          <div class="bg-obsidian text-white rounded-xl p-4 flex items-center justify-between">
+            <span class="text-xs uppercase tracking-wider text-gold font-semibold">Estimated Total</span>
+            <span id="sumTotal" class="text-xl font-bold text-white">₱0</span>
+          </div>
+
+          <!-- Latest Confirmed Booking Ticket -->
+          <div id="latestTicketBox" class="hidden p-4 rounded-xl bg-gold-pale border gold-border space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-gold-dark">Booking Submitted</span>
+              <span id="ticketRef" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-obsidian text-gold"></span>
+            </div>
+            <p id="ticketDetails" class="text-xs text-obsidian font-medium"></p>
+            <button type="button" onclick="copyLatestRef()" class="text-[11px] font-bold text-gold-dark hover:underline">Copy Reference Code</button>
+          </div>
+        </div>
+
+        <!-- Check Booking Status -->
+        <div class="bg-white rounded-2xl border border-zinc-200 p-5 sm:p-6 shadow-2xs space-y-3">
+          <h3 class="text-sm font-bold text-obsidian">Check My Booking</h3>
+          <p class="text-xs text-zinc-500">Enter your booking reference code or mobile number to view status.</p>
+          <div class="flex gap-2">
+            <input id="lookupInput" type="text" placeholder="e.g. CF-4821 or 09..."
+              class="flex-1 px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-xs text-obsidian focus:outline-none focus:border-obsidian" />
+            <button type="button" onclick="lookupBooking()"
+              class="px-4 py-2 rounded-xl bg-obsidian hover:bg-zinc-800 text-white text-xs font-bold transition">
+              Check
+            </button>
+          </div>
+          <div id="lookupResult" class="space-y-2 pt-1"></div>
+        </div>
+
+      </aside>
+    </div>
+
+  </main>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-obsidian text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    const HOME_SERVICE_FEE = 150;
+    const TIME_SLOTS = ['09:00 AM', '10:30 AM', '01:00 PM', '02:30 PM', '04:00 PM', '05:30 PM'];
+
+    const FALLBACK_SERVICES = [
+      { id: 'default-s1', name: 'Classic Haircut (Student)', price: 200, sortOrder: 1 },
+      { id: 'default-s2', name: 'Classic Haircut (Regular)', price: 250, sortOrder: 2 },
+      { id: 'default-s3', name: 'Skin Fade / Taper Styling', price: 300, sortOrder: 3 },
+      { id: 'default-s4', name: 'Haircut + Wash & Blowdry', price: 320, sortOrder: 4 },
+      { id: 'default-s5', name: 'Beard Trim & Hot Towel Shave', price: 150, sortOrder: 5 },
+      { id: 'default-s6', name: 'Full VIP Grooming Package', price: 450, sortOrder: 6 }
+    ];
+
+    function getTodayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    window.getTodayKey = getTodayKey;
+
+    window.bookingState = {
+      mode: 'shop',
+      services: [...FALLBACK_SERVICES],
+      barbers: [
+        { id: 'default-kuya-ben', name: 'Kuya Ben', rate: 50 },
+        { id: 'default-master-jun', name: 'Master Jun', rate: 60 }
+      ],
+      timeLogs: [],
+      bookings: [],
+      selectedServiceId: FALLBACK_SERVICES[0].id,
+      selectedBarberId: 'default-kuya-ben',
+      selectedDate: getTodayKey(),
+      selectedSlot: '10:30 AM',
+      latestRef: '',
+      cloudReady: false,
+      cloudHandlers: null
+    };
+
+    function formatPeso(n) {
+      return '₱' + Number(n || 0).toLocaleString('en-PH');
+    }
+
+    function formatTimeLabel(isoOrDate) {
+      if (!isoOrDate) return '';
+      const d = new Date(isoOrDate);
+      if (Number.isNaN(d.getTime())) return String(isoOrDate);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(window.__bToast);
+      window.__bToast = setTimeout(() => el.classList.add('opacity-0'), 2600);
+    }
+
+    // Matches cf.html POS `timeLogs` structure:
+    // { date: 'YYYY-MM-DD', barberId, barberName, timeInIso, timeOutIso: null | ISO }
+    function getActiveShiftForBarber(barberId) {
+      const todayKey = getTodayKey();
+      const logs = window.bookingState.timeLogs || [];
+      return logs.find(l => l.date === todayKey && l.barberId === barberId && !l.timeOutIso) || null;
+    }
+
+    function getLatestShiftTodayForBarber(barberId) {
+      const todayKey = getTodayKey();
+      const logs = (window.bookingState.timeLogs || [])
+        .filter(l => l.date === todayKey && l.barberId === barberId)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      return logs[0] || null;
+    }
+
+    function isBarberAvailableForDate(barberId) {
+      // If booking is for today, require barber to be currently Timed In (On Duty) in POS timeLogs.
+      // For future dates, allow selecting any active barber in the roster.
+      if (window.bookingState.selectedDate === getTodayKey()) {
+        return Boolean(getActiveShiftForBarber(barberId));
+      }
+      return true;
+    }
+
+    function getDutyLabel(barberId) {
+      const activeShift = getActiveShiftForBarber(barberId);
+      if (activeShift) {
+        const tIn = formatTimeLabel(activeShift.timeInIso);
+        return `On Duty${tIn ? ` • In ${tIn}` : ''}`;
+      }
+      const latestShift = getLatestShiftTodayForBarber(barberId);
+      if (latestShift && latestShift.timeOutIso) {
+        return `Timed Out • ${formatTimeLabel(latestShift.timeOutIso)}`;
+      }
+      return 'Off Duty Today';
+    }
+
+    function setServiceMode(mode) {
+      window.bookingState.mode = mode;
+      const shopBtn = document.getElementById('mode-shop');
+      const homeBtn = document.getElementById('mode-home');
+      const addrBox = document.getElementById('homeAddressBox');
+
+      if (mode === 'shop') {
+        shopBtn.className = 'mode-btn p-3.5 rounded-xl border-2 border-obsidian bg-obsidian text-white text-left transition';
+        homeBtn.className = 'mode-btn p-3.5 rounded-xl border border-zinc-200 bg-white text-obsidian hover:border-obsidian text-left transition';
+        addrBox.classList.add('hidden');
+      } else {
+        homeBtn.className = 'mode-btn p-3.5 rounded-xl border-2 border-obsidian bg-obsidian text-white text-left transition';
+        shopBtn.className = 'mode-btn p-3.5 rounded-xl border border-zinc-200 bg-white text-obsidian hover:border-obsidian text-left transition';
+        addrBox.classList.remove('hidden');
+      }
+      renderSummary();
+    }
+
+    function selectService(id) {
+      window.bookingState.selectedServiceId = id;
+      renderServices();
+      renderSummary();
+    }
+
+    function selectBarber(id) {
+      if (!isBarberAvailableForDate(id)) {
+        return showToast('Barber is currently Off Duty today.');
+      }
+      window.bookingState.selectedBarberId = id;
+      renderDutyStrip();
+      renderBarbers();
+      renderSlots();
+      renderSummary();
+    }
+
+    function selectSlot(slot) {
+      window.bookingState.selectedSlot = slot;
+      renderSlots();
+      renderSummary();
+    }
+
+    function onDateOrBarberChange() {
+      const dateInput = document.getElementById('bookingDate');
+      window.bookingState.selectedDate = dateInput.value || getTodayKey();
+      document.getElementById('selectedDateBadge').textContent = `Schedule Date: ${window.bookingState.selectedDate}`;
+      renderDutyStrip();
+      renderBarbers();
+      renderSlots();
+      renderSummary();
+    }
+
+    function isSlotTaken(barberId, dateStr, slotStr) {
+      if (!barberId) return false;
+      return window.bookingState.bookings.some(b =>
+        b.barberId === barberId &&
+        b.date === dateStr &&
+        b.timeSlot === slotStr &&
+        b.status !== 'Cancelled' &&
+        b.status !== 'Completed'
+      );
+    }
+
+    function renderDutyStrip() {
+      const strip = document.getElementById('dutyStrip');
+      const { barbers, selectedBarberId } = window.bookingState;
+      if (!barbers.length) {
+        strip.innerHTML = `<p class="text-xs text-zinc-400 col-span-full">No barbers available.</p>`;
+        return;
+      }
+
+      strip.innerHTML = barbers.map(b => {
+        const onDutyToday = Boolean(getActiveShiftForBarber(b.id));
+        const selectable = isBarberAvailableForDate(b.id);
+        const isSelected = selectable && b.id === selectedBarberId;
+        return `
+          <button type="button" ${selectable ? `onclick="selectBarber('${b.id}')"` : 'disabled'}
+            class="p-3 rounded-xl border text-left transition flex items-center justify-between gap-2 ${
+              !selectable
+                ? 'border-zinc-100 bg-zinc-50 text-zinc-400 cursor-not-allowed'
+                : isSelected
+                  ? 'border-obsidian bg-obsidian text-white'
+                  : 'border-zinc-200 bg-white hover:border-obsidian text-obsidian'
+            }">
+            <div class="min-w-0">
+              <p class="text-xs font-bold truncate">${b.name}</p>
+              <p class="text-[11px] ${!onDutyToday ? 'text-zinc-400' : isSelected ? 'text-gold-light' : 'text-emerald-700 font-semibold'}">${getDutyLabel(b.id)}</p>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${
+              !onDutyToday ? 'bg-zinc-300' : isSelected ? 'bg-gold' : 'bg-emerald-500'
+            }"></span>
+          </button>
+        `;
+      }).join('');
+    }
+    window.renderDutyStrip = renderDutyStrip;
+
+    function renderServices() {
+      const box = document.getElementById('serviceGrid');
+      const { services, selectedServiceId } = window.bookingState;
+      if (!services.length) {
+        box.innerHTML = `<p class="text-xs text-zinc-400 col-span-full">No services listed yet.</p>`;
+        return;
+      }
+      if (!services.some(s => s.id === selectedServiceId)) {
+        window.bookingState.selectedServiceId = services[0].id;
+      }
+
+      box.innerHTML = services.map(s => {
+        const active = s.id === window.bookingState.selectedServiceId;
+        return `
+          <button type="button" onclick="selectService('${s.id}')"
+            class="p-3.5 rounded-xl border text-left transition flex items-center justify-between gap-2 ${
+              active ? 'border-obsidian bg-obsidian text-white' : 'border-zinc-200 bg-white hover:border-obsidian text-obsidian'
+            }">
+            <span class="text-xs sm:text-sm font-medium truncate">${s.name}</span>
+            <span class="text-xs sm:text-sm font-bold shrink-0 ${active ? 'text-gold-light' : 'text-gold-dark'}">${formatPeso(s.price)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+    window.renderServices = renderServices;
+
+    function renderBarbers() {
+      const box = document.getElementById('barberGrid');
+      const { barbers, selectedBarberId } = window.bookingState;
+      if (!barbers.length) {
+        box.innerHTML = `<p class="text-xs text-zinc-400 col-span-full">No barbers configured.</p>`;
+        return;
+      }
+
+      const firstAvailable = barbers.find(b => isBarberAvailableForDate(b.id));
+      if (!selectedBarberId || !isBarberAvailableForDate(selectedBarberId)) {
+        window.bookingState.selectedBarberId = firstAvailable ? firstAvailable.id : null;
+      }
+
+      box.innerHTML = barbers.map(b => {
+        const selectable = isBarberAvailableForDate(b.id);
+        const onDutyToday = Boolean(getActiveShiftForBarber(b.id));
+        const active = selectable && b.id === window.bookingState.selectedBarberId;
+        return `
+          <button type="button" ${selectable ? `onclick="selectBarber('${b.id}')"` : 'disabled'}
+            class="p-3.5 rounded-xl border text-left transition flex items-center justify-between gap-2 ${
+              !selectable
+                ? 'border-zinc-100 bg-zinc-50 text-zinc-400 cursor-not-allowed'
+                : active
+                  ? 'border-obsidian bg-obsidian text-white'
+                  : 'border-zinc-200 bg-white hover:border-obsidian text-obsidian'
+            }">
+            <div>
+              <p class="text-sm font-bold">${b.name}</p>
+              <p class="text-[11px] ${!onDutyToday ? 'text-zinc-400' : active ? 'text-gold-light' : 'text-emerald-700 font-medium'}">${getDutyLabel(b.id)}</p>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              !selectable ? 'bg-zinc-200 text-zinc-500' : active ? 'bg-gold text-white' : 'bg-gold-pale text-gold-dark'
+            }">${selectable ? 'Available' : 'Off'}</span>
+          </button>
+        `;
+      }).join('');
+    }
+    window.renderBarbers = renderBarbers;
+
+    function renderSlots() {
+      const box = document.getElementById('timeSlotGrid');
+      const { selectedBarberId, selectedDate, selectedSlot } = window.bookingState;
+
+      const availableSlots = TIME_SLOTS.filter(slot => !isSlotTaken(selectedBarberId, selectedDate, slot));
+      if (availableSlots.length > 0 && !availableSlots.includes(selectedSlot)) {
+        window.bookingState.selectedSlot = availableSlots[0];
+      }
+
+      box.innerHTML = TIME_SLOTS.map(slot => {
+        const taken = isSlotTaken(selectedBarberId, selectedDate, slot);
+        const active = !taken && slot === window.bookingState.selectedSlot;
+        return `
+          <button type="button" ${taken ? 'disabled' : `onclick="selectSlot('${slot}')"`}
+            class="py-2 px-2 rounded-lg border text-[11px] font-semibold transition ${
+              taken
+                ? 'border-zinc-100 bg-zinc-100 text-zinc-400 line-through cursor-not-allowed'
+                : active
+                  ? 'border-obsidian bg-obsidian text-white'
+                  : 'border-zinc-200 bg-white hover:border-obsidian text-obsidian'
+            }">
+            ${slot}
+          </button>
+        `;
+      }).join('');
+    }
+    window.renderSlots = renderSlots;
+
+    function renderSummary() {
+      const { mode, services, barbers, selectedServiceId, selectedBarberId, selectedDate, selectedSlot } = window.bookingState;
+      const srv = services.find(s => s.id === selectedServiceId);
+      const brb = barbers.find(b => b.id === selectedBarberId);
+      const basePrice = srv ? Number(srv.price || 0) : 0;
+      const homeFee = mode === 'home' ? HOME_SERVICE_FEE : 0;
+      const total = basePrice + homeFee;
+
+      document.getElementById('summaryModePill').textContent = mode === 'home' ? 'HOME SERVICE' : 'IN-SHOP';
+      document.getElementById('sumService').textContent = srv ? srv.name : '—';
+      document.getElementById('sumBarber').textContent = brb ? brb.name : 'No available barber';
+      document.getElementById('sumSchedule').textContent = brb && selectedSlot ? `${selectedDate} • ${selectedSlot}` : '—';
+      document.getElementById('sumBasePrice').textContent = formatPeso(basePrice);
+      document.getElementById('sumHomeFee').textContent = formatPeso(homeFee);
+      document.getElementById('sumTotal').textContent = formatPeso(total);
+    }
+
+    async function handleBookingSubmit(event) {
+      event.preventDefault();
+      const errEl = document.getElementById('formError');
+      errEl.classList.add('hidden');
+
+      const { mode, services, barbers, selectedServiceId, selectedBarberId, selectedDate, selectedSlot } = window.bookingState;
+      const srv = services.find(s => s.id === selectedServiceId);
+      const brb = barbers.find(b => b.id === selectedBarberId);
+      const custName = document.getElementById('custName').value.trim();
+      const custPhone = document.getElementById('custPhone').value.trim();
+      const custAddress = document.getElementById('custAddress').value.trim();
+      const custNotes = document.getElementById('custNotes').value.trim();
+
+      if (!srv) return showFormError('Please select a service.');
+      if (!brb || !isBarberAvailableForDate(brb.id)) return showFormError('Please choose an available On-Duty barber.');
+      if (!selectedSlot || isSlotTaken(brb.id, selectedDate, selectedSlot)) return showFormError('Selected time slot is no longer available.');
+      if (mode === 'home' && !custAddress) return showFormError('Please enter your complete address for Home Service.');
+
+      const btn = document.getElementById('submitBookingBtn');
+      btn.disabled = true;
+
+      const basePrice = Number(srv.price || 0);
+      const homeFee = mode === 'home' ? HOME_SERVICE_FEE : 0;
+      const totalPrice = basePrice + homeFee;
+      const refCode = 'CF-' + String(Math.floor(1000 + Math.random() * 9000));
+
+      const bookingRecord = {
+        refCode,
+        mode,
+        serviceId: srv.id,
+        serviceName: srv.name,
+        basePrice,
+        homeFee,
+        totalPrice,
+        barberId: brb.id,
+        barberName: brb.name,
+        date: selectedDate,
+        timeSlot: selectedSlot,
+        customerName: custName,
+        customerPhone: custPhone,
+        address: mode === 'home' ? custAddress : 'Clippers Faded Shop',
+        notes: custNotes,
+        status: 'Pending',
+        createdAt: Date.now()
+      };
+
+      try {
+        if (window.bookingState.cloudReady && window.bookingState.cloudHandlers) {
+          await window.bookingState.cloudHandlers.createBooking(bookingRecord);
+        } else {
+          window.bookingState.bookings.unshift({ id: 'local-' + Date.now(), ...bookingRecord });
+        }
+
+        window.bookingState.latestRef = refCode;
+        document.getElementById('latestTicketBox').classList.remove('hidden');
+        document.getElementById('ticketRef').textContent = refCode;
+        document.getElementById('ticketDetails').textContent =
+          `${custName} • ${srv.name} (${mode === 'home' ? 'Home Service' : 'In-Shop'}) with ${brb.name} on ${selectedDate} at ${selectedSlot} • ${formatPeso(totalPrice)}`;
+
+        document.getElementById('custName').value = '';
+        document.getElementById('custPhone').value = '';
+        document.getElementById('custAddress').value = '';
+        document.getElementById('custNotes').value = '';
+
+        renderSlots();
+        showToast(`Booking ${refCode} confirmed!`);
+      } catch (err) {
+        console.error(err);
+        showFormError('Could not save booking. Please try again.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function showFormError(msg) {
+      const errEl = document.getElementById('formError');
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+
+    function copyLatestRef() {
+      if (!window.bookingState.latestRef) return;
+      navigator.clipboard.writeText(window.bookingState.latestRef);
+      showToast('Reference code copied!');
+    }
+
+    function lookupBooking() {
+      const q = document.getElementById('lookupInput').value.trim().toLowerCase();
+      const resBox = document.getElementById('lookupResult');
+      if (!q) {
+        resBox.innerHTML = `<p class="text-xs text-zinc-400">Enter a reference code or phone number.</p>`;
+        return;
+      }
+
+      const matches = window.bookingState.bookings.filter(b =>
+        (b.refCode && b.refCode.toLowerCase().includes(q)) ||
+        (b.customerPhone && b.customerPhone.toLowerCase().includes(q)) ||
+        (b.customerName && b.customerName.toLowerCase().includes(q))
+      );
+
+      if (!matches.length) {
+        resBox.innerHTML = `<p class="text-xs text-zinc-500">No matching booking found.</p>`;
+        return;
+      }
+
+      resBox.innerHTML = matches.slice(0, 4).map(m => `
+        <div class="p-3 rounded-xl border border-zinc-200 bg-zinc-50 text-xs space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-mono font-bold text-obsidian">${m.refCode}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              m.status === 'Completed'
+                ? 'bg-emerald-100 text-emerald-700'
+                : m.status === 'Confirmed'
+                  ? 'bg-blue-100 text-blue-700'
+                  : m.status === 'Cancelled'
+                    ? 'bg-red-100 text-red-600'
+                    : 'bg-gold-pale text-gold-dark border gold-border'
+            }">${m.status || 'Pending'}</span>
+          </div>
+          <p class="font-semibold text-obsidian">${m.customerName} — ${m.serviceName}</p>
+          <p class="text-zinc-500">${m.barberName} • ${m.date} ${m.timeSlot} (${formatPeso(m.totalPrice)})</p>
+        </div>
+      `).join('');
+    }
+
+    // Initialize default date & views
+    const dateInputEl = document.getElementById('bookingDate');
+    dateInputEl.value = getTodayKey();
+    document.getElementById('selectedDateBadge').textContent = `Schedule Date: ${getTodayKey()}`;
+
+    renderDutyStrip();
+    renderServices();
+    renderBarbers();
+    renderSlots();
+    renderSummary();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCLHbJ80R0Y8wLbZkeYqHsK7JxdGC6wEKI",
+      authDomain: "clippers-faded-pos.firebaseapp.com",
+      projectId: "clippers-faded-pos",
+      storageBucket: "clippers-faded-pos.firebasestorage.app",
+      messagingSenderId: "51146836927",
+      appId: "1:51146836927:web:893595594972b72e986f0a",
+      measurementId: "G-N5LK9F6PFD"
+    };
+
+    const dotEl = document.getElementById('liveDot');
+    const labelEl = document.getElementById('liveLabel');
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      await signInAnonymously(auth);
+
+      dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      labelEl.textContent = 'Synced with POS';
+
+      // 1. Live Services sync from cf.html POS
+      onSnapshot(collection(db, 'services'), (snap) => {
+        if (!snap.empty) {
+          window.bookingState.services = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+          window.renderServices();
+          renderSummary();
+        }
+      });
+
+      // 2. Live Barbers sync from cf.html POS
+      onSnapshot(collection(db, 'barbers'), (snap) => {
+        if (!snap.empty) {
+          window.bookingState.barbers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          window.renderDutyStrip();
+          window.renderBarbers();
+          window.renderSlots();
+          renderSummary();
+        }
+      });
+
+      // 3. Live Time In / Time Out sync from cf.html POS (`timeLogs` collection)
+      onSnapshot(collection(db, 'timeLogs'), (snap) => {
+        window.bookingState.timeLogs = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        window.renderDutyStrip();
+        window.renderBarbers();
+        window.renderSlots();
+        renderSummary();
+      });
+
+      // 4. Live Bookings sync (`bookings` collection)
+      onSnapshot(collection(db, 'bookings'), (snap) => {
+        window.bookingState.bookings = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        window.renderSlots();
+      });
+
+      window.bookingState.cloudHandlers = {
+        createBooking: (data) => addDoc(collection(db, 'bookings'), data)
+      };
+      window.bookingState.cloudReady = true;
+    } catch (err) {
+      console.error('Booking Firebase sync error:', err);
+      dotEl.className = 'w-2 h-2 rounded-full bg-red-500';
+      labelEl.textContent = 'Offline Mode';
+    }
+  </script>
+</body>
+</html>
