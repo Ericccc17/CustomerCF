@@ -94,7 +94,7 @@
         <div class="border-b border-zinc-100 pb-4 flex items-center justify-between">
           <div>
             <h2 class="text-base font-bold text-obsidian">Book an Appointment</h2>
-            <p class="text-xs text-zinc-500">Choose In-Shop or Home Service, pick your barber, and lock your time slot.</p>
+            <p class="text-xs text-zinc-500">Choose In-Shop or Home Service, pick your barber, payment preference, and time slot.</p>
           </div>
           <span class="px-2.5 py-1 rounded-md bg-gold-pale text-gold-dark text-[11px] font-semibold border gold-border">Live Sync</span>
         </div>
@@ -135,22 +135,46 @@
           <div id="barberGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
-        <!-- 4. Date & Time Slot -->
+        <!-- 4. Preferred Payment Method (Cash or GCash) -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">4. Preferred Payment Method</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="pay-Cash" onclick="setPaymentMethod('Cash')"
+              class="pay-btn p-3 rounded-xl border-2 border-obsidian bg-obsidian text-white text-left transition">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold">Cash</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold text-white">Pay on Service</span>
+              </div>
+              <p class="text-[11px] text-zinc-300 mt-0.5">Pay directly in cash</p>
+            </button>
+
+            <button type="button" id="pay-GCash" onclick="setPaymentMethod('GCash')"
+              class="pay-btn p-3 rounded-xl border border-zinc-200 bg-white text-obsidian hover:border-obsidian text-left transition">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold">GCash</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold-pale text-gold-dark">E-Wallet</span>
+              </div>
+              <p class="text-[11px] text-zinc-500 mt-0.5">Pay via GCash transfer</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- 5 & 6. Date & Time Slot -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label for="bookingDate" class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">4. Preferred Date</label>
+            <label for="bookingDate" class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">5. Preferred Date</label>
             <input id="bookingDate" type="date" required onchange="onDateOrBarberChange()"
               class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian" />
           </div>
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">5. Available Time Slot</label>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">6. Available Time Slot</label>
             <div id="timeSlotGrid" class="grid grid-cols-3 gap-1.5"></div>
           </div>
         </div>
 
-        <!-- 5. Customer Details -->
+        <!-- 7. Customer Details -->
         <div class="space-y-3 pt-2 border-t border-zinc-100">
-          <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500">6. Your Details</label>
+          <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500">7. Your Details</label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input id="custName" type="text" required placeholder="Full Name"
               class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian" />
@@ -193,6 +217,10 @@
             <div class="flex justify-between gap-2">
               <span class="text-zinc-500">Barber:</span>
               <span id="sumBarber" class="font-semibold text-obsidian text-right">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-zinc-500">Payment Method:</span>
+              <span id="sumPayment" class="font-bold text-gold-dark text-right">Cash</span>
             </div>
             <div class="flex justify-between gap-2">
               <span class="text-zinc-500">Schedule:</span>
@@ -270,6 +298,7 @@
 
     window.bookingState = {
       mode: 'shop',
+      paymentMethod: 'Cash',
       services: [...FALLBACK_SERVICES],
       barbers: [
         { id: 'default-kuya-ben', name: 'Kuya Ben', rate: 50 },
@@ -353,6 +382,32 @@
         homeBtn.className = 'mode-btn p-3.5 rounded-xl border-2 border-obsidian bg-obsidian text-white text-left transition';
         shopBtn.className = 'mode-btn p-3.5 rounded-xl border border-zinc-200 bg-white text-obsidian hover:border-obsidian text-left transition';
         addrBox.classList.remove('hidden');
+      }
+      renderSummary();
+    }
+
+    function setPaymentMethod(method) {
+      const normalized = method === 'GCash' ? 'GCash' : 'Cash';
+      window.bookingState.paymentMethod = normalized;
+      const cashBtn = document.getElementById('pay-Cash');
+      const gcashBtn = document.getElementById('pay-GCash');
+
+      if (normalized === 'Cash') {
+        cashBtn.className = 'pay-btn p-3 rounded-xl border-2 border-obsidian bg-obsidian text-white text-left transition';
+        cashBtn.querySelector('span:last-child').className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold text-white';
+        cashBtn.querySelector('p').className = 'text-[11px] text-zinc-300 mt-0.5';
+
+        gcashBtn.className = 'pay-btn p-3 rounded-xl border border-zinc-200 bg-white text-obsidian hover:border-obsidian text-left transition';
+        gcashBtn.querySelector('span:last-child').className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold-pale text-gold-dark';
+        gcashBtn.querySelector('p').className = 'text-[11px] text-zinc-500 mt-0.5';
+      } else {
+        gcashBtn.className = 'pay-btn p-3 rounded-xl border-2 border-obsidian bg-obsidian text-white text-left transition';
+        gcashBtn.querySelector('span:last-child').className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold text-white';
+        gcashBtn.querySelector('p').className = 'text-[11px] text-zinc-300 mt-0.5';
+
+        cashBtn.className = 'pay-btn p-3 rounded-xl border border-zinc-200 bg-white text-obsidian hover:border-obsidian text-left transition';
+        cashBtn.querySelector('span:last-child').className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold-pale text-gold-dark';
+        cashBtn.querySelector('p').className = 'text-[11px] text-zinc-500 mt-0.5';
       }
       renderSummary();
     }
@@ -529,7 +584,7 @@
     window.renderSlots = renderSlots;
 
     function renderSummary() {
-      const { mode, services, barbers, selectedServiceId, selectedBarberId, selectedDate, selectedSlot } = window.bookingState;
+      const { mode, paymentMethod, services, barbers, selectedServiceId, selectedBarberId, selectedDate, selectedSlot } = window.bookingState;
       const srv = services.find(s => s.id === selectedServiceId);
       const brb = barbers.find(b => b.id === selectedBarberId);
       const basePrice = srv ? Number(srv.price || 0) : 0;
@@ -539,6 +594,7 @@
       document.getElementById('summaryModePill').textContent = mode === 'home' ? 'HOME SERVICE' : 'IN-SHOP';
       document.getElementById('sumService').textContent = srv ? srv.name : '—';
       document.getElementById('sumBarber').textContent = brb ? brb.name : 'No available barber';
+      document.getElementById('sumPayment').textContent = paymentMethod || 'Cash';
       document.getElementById('sumSchedule').textContent = brb && selectedSlot ? `${selectedDate} • ${selectedSlot}` : '—';
       document.getElementById('sumBasePrice').textContent = formatPeso(basePrice);
       document.getElementById('sumHomeFee').textContent = formatPeso(homeFee);
@@ -550,7 +606,7 @@
       const errEl = document.getElementById('formError');
       errEl.classList.add('hidden');
 
-      const { mode, services, barbers, selectedServiceId, selectedBarberId, selectedDate, selectedSlot } = window.bookingState;
+      const { mode, paymentMethod, services, barbers, selectedServiceId, selectedBarberId, selectedDate, selectedSlot } = window.bookingState;
       const srv = services.find(s => s.id === selectedServiceId);
       const brb = barbers.find(b => b.id === selectedBarberId);
       const custName = document.getElementById('custName').value.trim();
@@ -573,10 +629,12 @@
       const estimatedBarberCut = Math.round(basePrice * (barberRate / 100));
       const estimatedShopCut = totalPrice - estimatedBarberCut;
       const refCode = 'CF-' + String(Math.floor(1000 + Math.random() * 9000));
+      const chosenPayment = paymentMethod === 'GCash' ? 'GCash' : 'Cash';
 
       const bookingRecord = {
         refCode,
         mode,
+        paymentMethod: chosenPayment,
         serviceId: srv.id,
         serviceName: srv.name,
         basePrice,
@@ -609,7 +667,7 @@
         document.getElementById('latestTicketBox').classList.remove('hidden');
         document.getElementById('ticketRef').textContent = refCode;
         document.getElementById('ticketDetails').textContent =
-          `${custName} • ${srv.name} (${mode === 'home' ? 'Home Service' : 'In-Shop'}) with ${brb.name} on ${selectedDate} at ${selectedSlot} • ${formatPeso(totalPrice)}`;
+          `${custName} • ${srv.name} (${mode === 'home' ? 'Home Service' : 'In-Shop'}) with ${brb.name} on ${selectedDate} at ${selectedSlot} • ${chosenPayment} • ${formatPeso(totalPrice)}`;
 
         document.getElementById('custName').value = '';
         document.getElementById('custPhone').value = '';
@@ -617,7 +675,7 @@
         document.getElementById('custNotes').value = '';
 
         renderSlots();
-        showToast(`Booking ${refCode} confirmed!`);
+        showToast(`Booking ${refCode} (${chosenPayment}) confirmed!`);
       } catch (err) {
         console.error(err);
         showFormError('Could not save booking. Please try again.');
@@ -672,7 +730,7 @@
             }">${m.status || 'Pending'}</span>
           </div>
           <p class="font-semibold text-obsidian">${m.customerName} — ${m.serviceName}</p>
-          <p class="text-zinc-500">${m.barberName} • ${m.date} ${m.timeSlot} (${formatPeso(m.totalPrice)})</p>
+          <p class="text-zinc-500">${m.barberName} • ${m.date} ${m.timeSlot} • ${m.paymentMethod || 'Cash'} (${formatPeso(m.totalPrice)})</p>
         </div>
       `).join('');
     }
